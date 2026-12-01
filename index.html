@@ -284,6 +284,27 @@
             margin-bottom: 8px;
         }
 
+        .khar-toggle-btn {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--warning);
+            background: #2a2418;
+            color: var(--warning);
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            margin-top: 10px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .khar-toggle-btn.active {
+            background: #14361d;
+            border-color: var(--accent);
+            color: #81c784;
+        }
+
         .modal-overlay {
             display: none;
             position: fixed;
@@ -372,7 +393,7 @@
         <button type="button" id="card-buns" class="dash-card" onclick="handleCardClick('buns')">
             <div>
                 <div class="dash-title">🍞 Buns Orders</div>
-                <div class="dash-sub">Regular Sesame Bun & Multigrain Bun (Lokhandwala & Khar)</div>
+                <div class="dash-sub">Regular Sesame Bun & Multigrain Bun (Lokhandwala & Optional Khar)</div>
             </div>
             <div id="status-buns" style="font-size: 1.2rem;">➡️</div>
         </button>
@@ -380,7 +401,7 @@
         <button type="button" id="card-fries" class="dash-card" onclick="handleCardClick('fries')">
             <div>
                 <div class="dash-title">🍟 Fries & Wedges Order</div>
-                <div class="dash-sub">TSG Hyfun Fries (Thursday Lookahead)</div>
+                <div class="dash-sub">TSG Hyfun Fries (1 Box = 5 Pkts | Friday Sat+Sun Cover)</div>
             </div>
             <div id="status-fries" style="font-size: 1.2rem;">➡️</div>
         </button>
@@ -442,7 +463,7 @@
 
     <!-- 4. BUNS VIEW -->
     <div id="buns-section" class="category-view">
-        <div class="section-title">Buns Orders (Lokhandwala & Khar West)</div>
+        <div class="section-title">Buns Orders (Lokhandwala & Optional Khar West)</div>
         <div id="buns-inputs-list"></div>
         <div class="nav-buttons">
             <button class="btn-nav" onclick="goHome()">⬅ Back</button>
@@ -580,7 +601,9 @@
         const deliveryDay = deliveryDate.getDay();
         const isWeekendMode = (deliveryDay === 5 || deliveryDay === 6 || deliveryDay === 0);
         const orderPlacementDay = opDateObj.getDay();
-        const isThursday = (orderPlacementDay === 4);
+        const isFridayOperationalDay = (orderPlacementDay === 5);
+
+        let includeKharBunOrder = false;
 
         document.getElementById('day-badge').innerText = isWeekendMode ? 
             "🔥 Weekend Delivery Mode Active (Fri-Sun Prep / Higher Targets)" : 
@@ -602,13 +625,19 @@
             return wknd ? 80 : 60;
         }
 
-        function getFriesMinForDay(dayIndex) {
-            let wknd = (dayIndex === 5 || dayIndex === 6 || dayIndex === 0);
-            return wknd ? 3 : 2;
-        }
-
-        function getWedgesMinForDay(dayIndex) {
-            return 1;
+        function toggleKharBunOrder() {
+            includeKharBunOrder = !includeKharBunOrder;
+            const btn = document.getElementById('btn-toggle-khar');
+            const kharCard = document.getElementById('khar-bun-card');
+            if (btn) {
+                btn.classList.toggle('active', includeKharBunOrder);
+                btn.innerText = includeKharBunOrder
+                    ? "✅ Khar West Bun Order: YES (Mandatory - Click to turn OFF)"
+                    : "➕ Kya Khar West ke liye bhi bun order place karna hai? (Optional - Click for YES)";
+            }
+            if (kharCard) {
+                kharCard.style.display = includeKharBunOrder ? 'block' : 'none';
+            }
         }
 
         const masterInventory = [
@@ -636,12 +665,12 @@
             },
             { 
                 id: 'c2', name: "Marinated Thigh Boneless", cat: "Chicken - Marinated", unit: "PCS", 
-                wdMin: 20, wdMax: 30, weMin: 30, weMax: 50, 
+                wdMin: 30, wdMax: 35, weMin: 40, weMax: 50, 
                 isMarinated: true, rawKey: 'raw_thigh', yieldPerKg: 10, backupKgWd: 1, backupKgWe: 2 
             },
             { 
                 id: 'c3', name: "Marinated Supreme", cat: "Chicken - Marinated", unit: "PCS", 
-                wdMin: 20, wdMax: 38, weMin: 30, weMax: 48, 
+                wdMin: 30, wdMax: 40, weMin: 40, weMax: 50, 
                 isMarinated: true, rawKey: 'raw_supreme', yieldPerKg: 18, backupKgWd: 1, backupKgWe: 1 
             },
             { 
@@ -651,7 +680,7 @@
             },
             { 
                 id: 'c5', name: "Chicken Patty", cat: "Chicken - Marinated", unit: "PCS", 
-                wdMin: 15, wdMax: 41, weMin: 30, weMax: 40, 
+                wdMin: 22, wdMax: 30, weMin: 30, weMax: 40, 
                 isMarinated: true, rawKey: 'raw_kheema', isBatchPatty: true, batchPcs: 26, batchKheemaKg: 2 
             },
 
@@ -765,7 +794,7 @@
             });
             buffCont.innerHTML = buffHtml;
 
-            // Buns Orders (Lokhandwala & Khar West with Pending Delivery)
+            // Buns Orders (Lokhandwala mandatory, Khar West optional via button)
             const bunsCont = document.getElementById('buns-inputs-list');
             const bunsCtx = getBunsOperationalContext(new Date());
             const bunsFirstLookaheadDay = (bunsCtx.bunsOpDate.getDay() + 1) % 7;
@@ -775,7 +804,7 @@
 
             bunsCont.innerHTML = `
                 <div class="item-card" style="border-left: 4px solid var(--primary);">
-                    <div class="item-name">🏢 Andheri Lokhandwala Store</div>
+                    <div class="item-name">🏢 Andheri Lokhandwala Store (Mandatory)</div>
                     <div class="item-sub">Rule: MOQ 40 pcs (Sesame) | MOQ 30 pcs (Multigrain) | 2-Day Lookahead (Min: ${minToday}, Next Min: ${minTomorrow})</div>
                     <div class="input-grid" style="gap: 10px; margin-top: 8px;">
                         <div class="input-box">
@@ -797,9 +826,15 @@
                     </div>
                 </div>
 
-                <div class="item-card" style="margin-top: 15px; border-left: 4px solid var(--warning);">
+                <button type="button" id="btn-toggle-khar" class="khar-toggle-btn ${includeKharBunOrder ? 'active' : ''}" onclick="toggleKharBunOrder()">
+                    ${includeKharBunOrder
+                        ? "✅ Khar West Bun Order: YES (Mandatory - Click to turn OFF)"
+                        : "➕ Kya Khar West ke liye bhi bun order place karna hai? (Optional - Click for YES)"}
+                </button>
+
+                <div id="khar-bun-card" class="item-card" style="margin-top: 10px; border-left: 4px solid var(--warning); display: ${includeKharBunOrder ? 'block' : 'none'};">
                     <div class="item-name">🏢 Khar West Store (-15 Buns Base vs Lokhandwala)</div>
-                    <div class="item-sub">Rule: MOQ 40 pcs (Sesame) | MOQ 30 pcs (Multigrain) | Targets are 15 pcs lesser than Lokhandwala</div>
+                    <div class="item-sub">Rule: MOQ 40 pcs (Sesame) | MOQ 30 pcs (Multigrain) | Mandatory because Khar option is selected</div>
                     <div class="input-grid" style="gap: 10px; margin-top: 8px;">
                         <div class="input-box">
                             <label>Regular Sesame Closing Stock (<strong style="color:var(--warning)">PCS</strong>)</label>
@@ -821,12 +856,12 @@
                 </div>
             `;
 
-            // Fries & Wedges Orders (No pending delivery, Thursday lookahead rule)
+            // Fries & Wedges Orders (Approved Flow: 1 Pkt = 2.5 KG, 1 Box = 5 Pkts, Friday Sat+Sun Cover, 3-Day Wedges Check & Clubbing)
             const friesCont = document.getElementById('fries-inputs-list');
             friesCont.innerHTML = `
                 <div class="item-card">
                     <div class="item-name">Fries (TSG Hyfun Fries)</div>
-                    <div class="item-sub">Rule: MOQ 1 Box = 5 Pkts | 1 Pkt = 2.5 KG | Advance Lookahead applies on Thursdays</div>
+                    <div class="item-sub">1 Pkt = 2.5 KG | 1 Box = 5 Pkts (Assumed 3-Day Cover) | Daily Min: 2 Pkts | Friday Op Day (Sat Delivery -> Sat+Sun Cover): Min 4 Pkts</div>
                     <div class="input-grid" style="gap: 12px;">
                         <div class="input-box">
                             <label>Full Packets Closing Stock (<strong style="color:var(--warning)">PKT</strong>)</label>
@@ -841,7 +876,7 @@
 
                 <div class="item-card" style="margin-top: 15px;">
                     <div class="item-name">Wedges (TSG Hyfun Fries)</div>
-                    <div class="item-sub">Rule: MOQ 2 Pkts | 1 Pkt = 2.5 KG | Advance Lookahead applies on Thursdays</div>
+                    <div class="item-sub">1 Pkt = 2.5 KG | 1 Box = 5 Pkts | Daily Min: 1 Pkt (1 Pkt/Day -> 3 Pkts for 3 Days) | Friday Op Day (Sat+Sun Cover): Min 2 Pkts</div>
                     <div class="input-grid" style="gap: 12px;">
                         <div class="input-box">
                             <label>Full Packets Closing Stock (<strong style="color:var(--warning)">PKT</strong>)</label>
@@ -1108,8 +1143,9 @@
                 let marinateInstructions = [];
 
                 // --- CHICKEN PATTY STEP-BY-STEP REVISED LOGIC ---
-                const minPatty = isWeekendMode ? 30 : 15;
-                const maxPatty = isWeekendMode ? 40 : 41;
+                const pattyItem = masterInventory.find(i => i.id === 'c5');
+                const minPatty = isWeekendMode ? pattyItem.weMin : pattyItem.wdMin;
+                const maxPatty = isWeekendMode ? pattyItem.weMax : pattyItem.wdMax;
                 let marinatedPattyStock = parseFloat(document.getElementById(`stock-c5`).value) || 0;
 
                 let totalPattyBatchesNeeded = 0;
@@ -1283,14 +1319,26 @@
                 let multiLok = parseFloat(document.getElementById('stock-multi-lok').value);
                 let pendingMultiLok = parseFloat(document.getElementById('pending-multi-lok').value) || 0;
 
-                let sesameKhar = parseFloat(document.getElementById('stock-sesame-khar').value);
-                let pendingSesameKhar = parseFloat(document.getElementById('pending-sesame-khar').value) || 0;
-                let multiKhar = parseFloat(document.getElementById('stock-multi-khar').value);
-                let pendingMultiKhar = parseFloat(document.getElementById('pending-multi-khar').value) || 0;
-
-                if (isNaN(sesameLok) || isNaN(multiLok) || isNaN(sesameKhar) || isNaN(multiKhar)) {
-                    alert("⚠️ Sabhi Buns stores (Lokhandwala & Khar) ka closing stock enter karna zaroori hai!");
+                if (isNaN(sesameLok) || isNaN(multiLok)) {
+                    alert("⚠️ Andheri Lokhandwala ka closing stock enter karna zaroori hai!");
                     return;
+                }
+
+                let sesameKhar = 0;
+                let pendingSesameKhar = 0;
+                let multiKhar = 0;
+                let pendingMultiKhar = 0;
+
+                if (includeKharBunOrder) {
+                    sesameKhar = parseFloat(document.getElementById('stock-sesame-khar').value);
+                    pendingSesameKhar = parseFloat(document.getElementById('pending-sesame-khar').value) || 0;
+                    multiKhar = parseFloat(document.getElementById('stock-multi-khar').value);
+                    pendingMultiKhar = parseFloat(document.getElementById('pending-multi-khar').value) || 0;
+
+                    if (isNaN(sesameKhar) || isNaN(multiKhar)) {
+                        alert("⚠️ Aapne Khar West option select kiya hai, isliye Khar West ka closing stock enter karna zaroori hai!");
+                        return;
+                    }
                 }
 
                 const bunsCtx = getBunsOperationalContext(new Date());
@@ -1299,37 +1347,41 @@
 
                 let totalSesameLokAvailable = sesameLok + pendingSesameLok;
                 let totalMultiLokAvailable = multiLok + pendingMultiLok;
-                let totalSesameKharAvailable = sesameKhar + pendingSesameKhar;
-                let totalMultiKharAvailable = multiKhar + pendingMultiKhar;
 
                 let minToday = getSesameMinForDay(bunsFirstLookaheadDay);
                 let minTomorrow = getSesameMinForDay(bunsSecondLookaheadDay);
                 let lokTwoDayMin = minToday + minTomorrow;
-                let kharTwoDayMin = lokTwoDayMin - 30;
 
                 let lokSesameShort = lokTwoDayMin - totalSesameLokAvailable;
                 let lokSesameOrder = lokSesameShort > 0 ? Math.max(lokSesameShort, 40) : 0;
                 let lokMultiNeeded = (totalMultiLokAvailable <= 6) ? (30 - totalMultiLokAvailable) : 0;
                 let lokMultiOrder = lokMultiNeeded > 0 ? Math.max(lokMultiNeeded, 30) : 0;
 
-                let kharSesameShort = kharTwoDayMin - totalSesameKharAvailable;
-                let kharSesameOrder = kharSesameShort > 0 ? Math.max(kharSesameShort, 40) : 0;
-                let kharMultiNeeded = (totalMultiKharAvailable <= 6) ? (30 - totalMultiKharAvailable) : 0;
-                let kharMultiOrder = kharMultiNeeded > 0 ? Math.max(kharMultiNeeded, 30) : 0;
-
                 let deliveryDateStr = bunsCtx.formattedDeliveryDateStr;
 
-                let bunsOrderText = `TSG Andheri Andheri 75654
-Order for tomorrow
+                let bunsOrderText = `Order for tomorrow
 ${deliveryDateStr}
 
 Andheri Lokhandwala
 5" regular bun with black sesame seeds - ${lokSesameOrder > 0 ? lokSesameOrder : '00'}
-Multigrain bun - ${lokMultiOrder > 0 ? lokMultiOrder : '00'}
+Multigrain bun - ${lokMultiOrder > 0 ? lokMultiOrder : '00'}`;
+
+                if (includeKharBunOrder) {
+                    let totalSesameKharAvailable = sesameKhar + pendingSesameKhar;
+                    let totalMultiKharAvailable = multiKhar + pendingMultiKhar;
+                    let kharTwoDayMin = lokTwoDayMin - 30;
+
+                    let kharSesameShort = kharTwoDayMin - totalSesameKharAvailable;
+                    let kharSesameOrder = kharSesameShort > 0 ? Math.max(kharSesameShort, 40) : 0;
+                    let kharMultiNeeded = (totalMultiKharAvailable <= 6) ? (30 - totalMultiKharAvailable) : 0;
+                    let kharMultiOrder = kharMultiNeeded > 0 ? Math.max(kharMultiNeeded, 30) : 0;
+
+                    bunsOrderText += `
 
 Khar West
 5" regular bun with black sesame seeds - ${kharSesameOrder > 0 ? kharSesameOrder : '00'}
 Multigrain bun - ${kharMultiOrder > 0 ? kharMultiOrder : '00'}`;
+                }
 
                 let bunsWhatsappUrl = `https://wa.me/?text=${encodeURIComponent(bunsOrderText)}`;
 
@@ -1355,19 +1407,6 @@ Multigrain bun - ${kharMultiOrder > 0 ? kharMultiOrder : '00'}`;
                     return;
                 }
 
-                // 1 pkt = 2.5 kg; convert full pkts + open kg into total packets
-                let totalFriesKg = (friesPkt * 2.5) + friesKg;
-                let totalFriesPkts = totalFriesKg / 2.5;
-
-                // Fries target: base min on delivery day; on Thursday also include next day's min
-                let friesMinToday = getFriesMinForDay(deliveryDay);
-                let friesMinTomorrow = getFriesMinForDay((deliveryDay + 1) % 7);
-                let friesTarget = isThursday ? (friesMinToday + friesMinTomorrow) : friesMinToday;
-
-                let friesShortfall = friesTarget - totalFriesPkts;
-                // MOQ = 5 pkts (1 box)
-                let friesOrderQty = friesShortfall > 0 ? Math.ceil(friesShortfall / 5) * 5 : 0;
-
                 let wedgesPkt = parseFloat(document.getElementById('stock-wedges-pkt').value);
                 let wedgesKg = parseFloat(document.getElementById('stock-wedges-kg').value) || 0;
 
@@ -1377,28 +1416,83 @@ Multigrain bun - ${kharMultiOrder > 0 ? kharMultiOrder : '00'}`;
                     return;
                 }
 
-                let totalWedgesKg = (wedgesPkt * 2.5) + wedgesKg;
-                let totalWedgesPkts = totalWedgesKg / 2.5;
+                // 1 pkt = 2.5 kg; 1 box = 5 pkts for both Fries and Wedges
+                const KG_PER_PKT = 2.5;
+                const PKTS_PER_BOX = 5;
 
-                // Wedges target: base min on delivery day; on Thursday also include next day's min
-                let wedgesMinToday = getWedgesMinForDay(deliveryDay);
-                let wedgesMinTomorrow = getWedgesMinForDay((deliveryDay + 1) % 7);
-                let wedgesTarget = isThursday ? (wedgesMinToday + wedgesMinTomorrow) : wedgesMinToday;
+                let totalFriesKg = (friesPkt * KG_PER_PKT) + friesKg;
+                let totalFriesPkts = totalFriesKg / KG_PER_PKT;
 
-                let wedgesShortfall = wedgesTarget - totalWedgesPkts;
-                // MOQ = 2 pkts
-                let wedgesOrderQty = wedgesShortfall > 0 ? Math.ceil(wedgesShortfall / 2) * 2 : 0;
+                let totalWedgesKg = (wedgesPkt * KG_PER_PKT) + wedgesKg;
+                let totalWedgesPkts = totalWedgesKg / KG_PER_PKT;
+
+                let friesOrderPkts = 0;
+                let wedgesOrderPkts = 0;
+                let flowNotes = [];
+
+                function clubWedgesIfNeededForThreeDays() {
+                    // When ordering 1 box Fries (5 pkts, assumed to last 3 days),
+                    // check 3-day Wedges need (1 pkt/day = 3 pkts): if < 3 pkts, order 2 pkts Wedges
+                    if (totalWedgesPkts < 3) {
+                        wedgesOrderPkts = Math.max(wedgesOrderPkts, 2);
+                        flowNotes.push(`Wedges 3-day stock (${totalWedgesPkts.toFixed(2)} pkts < 3 pkts) -> 2 pkts Wedges clubbed`);
+                    }
+                }
+
+                if (isFridayOperationalDay) {
+                    // Friday Operational Day -> Saturday Delivery (covers Sat + Sun; vendor closed on Sunday)
+                    // 2-day start requirement: Fries >= 4 pkts, Wedges >= 2 pkts
+                    flowNotes.push("Friday Operational Day (Saturday Delivery -> Covers Sat & Sun; Sunday Vendor Closed)");
+                    if (totalFriesPkts < 4) {
+                        friesOrderPkts = PKTS_PER_BOX;
+                        flowNotes.push(`Fries (${totalFriesPkts.toFixed(2)} pkts < 4 pkts) -> Order 1 Box Fries (5 pkts, covers 3 days)`);
+                        clubWedgesIfNeededForThreeDays();
+                    } else if (totalWedgesPkts < 2) {
+                        friesOrderPkts = PKTS_PER_BOX;
+                        flowNotes.push(`Fries >= 4 pkts, but Wedges (${totalWedgesPkts.toFixed(2)} pkts < 2 pkts for Sat+Sun) -> Order 1 Box Fries (5 pkts) to deliver Wedges`);
+                        clubWedgesIfNeededForThreeDays();
+                    } else {
+                        flowNotes.push(`Sat+Sun cover sufficient (Fries >= 4 pkts & Wedges >= 2 pkts) -> No order needed`);
+                    }
+                } else {
+                    // Normal Operational Day -> Daily baseline before starting day: Fries >= 2 pkts, Wedges >= 1 pkt
+                    if (totalFriesPkts < 2) {
+                        // Step 1: Fries < 2 pkts -> Order 1 Box Fries (5 pkts, assumed to last 3 days)
+                        friesOrderPkts = PKTS_PER_BOX;
+                        flowNotes.push(`Fries (${totalFriesPkts.toFixed(2)} pkts < 2 pkts) -> Order 1 Box Fries (5 pkts, assumed to last 3 days)`);
+                        clubWedgesIfNeededForThreeDays();
+                    } else if (totalWedgesPkts < 1) {
+                        // Step 2: Fries >= 2 pkts, Wedges < 1 pkt -> Check total Fries (< 4 pkts vs >= 4 pkts)
+                        if (totalFriesPkts < 4) {
+                            friesOrderPkts = PKTS_PER_BOX;
+                            flowNotes.push(`Wedges < 1 pkt & total Fries (${totalFriesPkts.toFixed(2)} pkts < 4 pkts) -> Order 1 Box Fries (5 pkts)`);
+                            clubWedgesIfNeededForThreeDays();
+                        } else {
+                            wedgesOrderPkts = PKTS_PER_BOX;
+                            flowNotes.push(`Wedges < 1 pkt & total Fries (${totalFriesPkts.toFixed(2)} pkts >= 4 pkts) -> Order 1 Box Wedges (5 pkts)`);
+                        }
+                    } else {
+                        flowNotes.push(`Daily baseline met (Fries >= 2 pkts & Wedges >= 1 pkt) -> No order needed`);
+                    }
+                }
 
                 let friesOrderList = [];
-                if (friesOrderQty > 0) friesOrderList.push(`• Fries: *${friesOrderQty} pkts* (${friesOrderQty/5} box)`);
-                if (wedgesOrderQty > 0) friesOrderList.push(`• Wedges: *${wedgesOrderQty} pkts*`);
+                if (friesOrderPkts > 0) {
+                    let boxes = friesOrderPkts / PKTS_PER_BOX;
+                    friesOrderList.push(`• Fries: *${friesOrderPkts} pkts* (${boxes} ${boxes === 1 ? 'box' : 'boxes'})`);
+                }
+                if (wedgesOrderPkts > 0) {
+                    let pktLabel = wedgesOrderPkts === 1 ? 'pkt' : 'pkts';
+                    let boxNote = (wedgesOrderPkts % PKTS_PER_BOX === 0) ? ` (${wedgesOrderPkts / PKTS_PER_BOX} box)` : '';
+                    friesOrderList.push(`• Wedges: *${wedgesOrderPkts} ${pktLabel}*${boxNote}`);
+                }
 
                 if (friesOrderList.length === 0) {
                     box.innerHTML = `
                         <div class="supplier-box" style="text-align:center; padding:20px;">
                             <h3>👍 Stock is sufficient for Fries & Wedges. No order needed today.</h3>
                             <p style="font-size:0.85rem; color:#aaa;">
-                                Fries: ${totalFriesPkts.toFixed(2)} pkts avail vs ${friesTarget} pkts target | Wedges: ${totalWedgesPkts.toFixed(2)} pkts avail vs ${wedgesTarget} pkts target
+                                Fries: ${totalFriesPkts.toFixed(2)} pkts (${totalFriesKg.toFixed(2)} kg) | Wedges: ${totalWedgesPkts.toFixed(2)} pkts (${totalWedgesKg.toFixed(2)} kg)
                             </p>
                             <button class="btn-primary-action" onclick="markSectionComplete('fries')">Go to Home Page</button>
                         </div>
@@ -1411,8 +1505,8 @@ Multigrain bun - ${kharMultiOrder > 0 ? kharMultiOrder : '00'}`;
                         <div class="supplier-box">
                             <div class="supplier-title">🍟 Send Order to "TSG hyfun fries"</div>
                             <div class="instruction-text">
-                                👉 <strong>Fries:</strong> Avail ${totalFriesPkts.toFixed(2)} pkts (${totalFriesKg.toFixed(2)} kg) vs Target ${friesTarget} pkts -> Order: <strong>${friesOrderQty} pkts</strong>.<br>
-                                👉 <strong>Wedges:</strong> Avail ${totalWedgesPkts.toFixed(2)} pkts (${totalWedgesKg.toFixed(2)} kg) vs Target ${wedgesTarget} pkts -> Order: <strong>${wedgesOrderQty} pkts</strong>.<br>
+                                👉 <strong>Stock:</strong> Fries ${totalFriesPkts.toFixed(2)} pkts (${totalFriesKg.toFixed(2)} kg) | Wedges ${totalWedgesPkts.toFixed(2)} pkts (${totalWedgesKg.toFixed(2)} kg).<br>
+                                👉 <strong>Flow Decision:</strong> ${flowNotes.join(' • ')}.
                             </div>
                             <div class="order-list">${friesOrderText}</div>
                             <a href="${friesWhatsappUrl}" class="btn-whatsapp" onclick="markSectionComplete('fries')">Send Fries Order via WhatsApp</a>
@@ -1581,15 +1675,18 @@ Multigrain bun - ${kharMultiOrder > 0 ? kharMultiOrder : '00'}`;
             let pendingSesameLok = parseFloat(document.getElementById('pending-sesame-lok')?.value) || 0;
             let multiLok = parseFloat(document.getElementById('stock-multi-lok')?.value) || 0;
             let pendingMultiLok = parseFloat(document.getElementById('pending-multi-lok')?.value) || 0;
-            let sesameKhar = parseFloat(document.getElementById('stock-sesame-khar')?.value) || 0;
-            let pendingSesameKhar = parseFloat(document.getElementById('pending-sesame-khar')?.value) || 0;
-            let multiKhar = parseFloat(document.getElementById('stock-multi-khar')?.value) || 0;
-            let pendingMultiKhar = parseFloat(document.getElementById('pending-multi-khar')?.value) || 0;
 
             masterAuditLines.push(`• *Regular Sesame Bun (Lokhandwala)* | Stock: ${sesameLok} | Pending: ${pendingSesameLok}`);
             masterAuditLines.push(`• *Multigrain Bun (Lokhandwala)* | Stock: ${multiLok} | Pending: ${pendingMultiLok}`);
-            masterAuditLines.push(`• *Regular Sesame Bun (Khar)* | Stock: ${sesameKhar} | Pending: ${pendingSesameKhar}`);
-            masterAuditLines.push(`• *Multigrain Bun (Khar)* | Stock: ${multiKhar} | Pending: ${pendingMultiKhar}`);
+
+            if (includeKharBunOrder) {
+                let sesameKhar = parseFloat(document.getElementById('stock-sesame-khar')?.value) || 0;
+                let pendingSesameKhar = parseFloat(document.getElementById('pending-sesame-khar')?.value) || 0;
+                let multiKhar = parseFloat(document.getElementById('stock-multi-khar')?.value) || 0;
+                let pendingMultiKhar = parseFloat(document.getElementById('pending-multi-khar')?.value) || 0;
+                masterAuditLines.push(`• *Regular Sesame Bun (Khar)* | Stock: ${sesameKhar} | Pending: ${pendingSesameKhar}`);
+                masterAuditLines.push(`• *Multigrain Bun (Khar)* | Stock: ${multiKhar} | Pending: ${pendingMultiKhar}`);
+            }
 
             let friesPkt = parseFloat(document.getElementById('stock-fries-pkt')?.value) || 0;
             let friesKg = parseFloat(document.getElementById('stock-fries-kg')?.value) || 0;
