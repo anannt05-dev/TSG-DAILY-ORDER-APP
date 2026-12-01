@@ -1290,7 +1290,7 @@
             } else if (sectionName === 'buff') {
                 let frozenBuff = parseFloat(document.getElementById(`stock-b1`).value) || 0;
                 let freshBuff = parseFloat(document.getElementById(`stock-b2`).value) || 0;
-                let buffOrderNeeded = ((frozenBuff + freshBuff) <= 10);
+                let buffOrderNeeded = ((frozenBuff + freshBuff) <= 16);
 
                 if (!buffOrderNeeded) {
                     box.innerHTML = `
